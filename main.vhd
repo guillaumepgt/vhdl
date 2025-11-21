@@ -49,7 +49,7 @@ begin
      
      divider_5ms_inst : entity work.CounterModN(Behavioral)
         generic map(
-            N => 500
+            N => 500000
             )
         port map (
             clk_i => clk_i,
@@ -119,11 +119,11 @@ begin
             cycle_o => open
         );
         
-        
-    gen_led: for i in 0 to 15 generate
-    begin
-        leds_o(i) <= '1' when digit_led=i else '0';
-    end generate;
+        process(digit_led)
+        begin
+            leds_o <= "0000000000000000";
+            leds_o(digit_led) <= '1';
+        end process;
 
 
     
@@ -177,10 +177,10 @@ begin
         
 
     disp_select_n_o(0)<='1' when digit_index=0 else '0' ;
-    disp_select_n_o(1)<='0';
-    disp_select_n_o(2)<='0';
+    disp_select_n_o(1)<='1';
+    disp_select_n_o(2)<='1';
     disp_select_n_o(3)<='1' when digit_index=1 else '0' ;
            
-    disp_point_n_o <= '1';
+    disp_point_n_o <= '0';
 
 end Structural;
