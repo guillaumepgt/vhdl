@@ -1,6 +1,6 @@
-
 library ieee;
 use ieee.std_logic_1164.all;
+use ieee.numeric_std.all;
 
 entity TapeTaupe is
     port(
@@ -21,12 +21,12 @@ architecture Structural of TapeTaupe is
     signal digit_index : integer range 0 to 1;
     signal segments_true, segments_false : std_logic_vector(0 to 6);
     signal event_1, event_2, event_3 : std_logic; 
+    signal compt_reg : std_logic_vector(15 downto 0) := "1010110011100001"; 
+
 begin
     -- Concurrent statements
      compt_true : entity work.CounterModN(Behavioral)
-        generic map(
-            N => 16
-            )
+        generic map( N => 16 )
         port map (
             clk_i => clk_i,
             reset_i => btn_center_i,
@@ -36,9 +36,7 @@ begin
         );
         
      compt_false : entity work.CounterModN(Behavioral)
-        generic map(
-            N => 16
-            )
+        generic map( N => 16 )
         port map (
             clk_i => clk_i,
             reset_i => btn_center_i,
@@ -48,9 +46,7 @@ begin
         );   
      
      divider_5ms_inst : entity work.CounterModN(Behavioral)
-        generic map(
-            N => 500000
-            )
+        generic map( N => 500000 )
         port map (
             clk_i => clk_i,
             reset_i => '0',
@@ -60,9 +56,7 @@ begin
         );
         
         divider_20ms_inst : entity work.CounterModN(Behavioral)
-        generic map(
-            N => 4
-            )
+        generic map( N => 4 )
         port map (
             clk_i => clk_i,
             reset_i => '0',
@@ -72,9 +66,7 @@ begin
         );
         
         divider_100ms_inst : entity work.CounterModN(Behavioral)
-        generic map(
-            N => 5
-            )
+        generic map( N => 5 )
         port map (
             clk_i => clk_i,
             reset_i => '0',
@@ -84,9 +76,7 @@ begin
         );
         
         counter_10x100ms_inst : entity work.CounterModN(Behavioral)
-        generic map(
-            N => 10
-            )
+        generic map( N => 10 )
         port map (
             clk_i => clk_i,
             reset_i => btn_center_i,
@@ -95,22 +85,23 @@ begin
             cycle_o => cycle_1sec
         );
         
-        counter_led_inst : entity work.CounterModN(Behavioral)
-        generic map(
-            N => 16
-            )
-        port map (
-            clk_i => clk_i,
-            reset_i => btn_center_i,
-            inc_i => cycle_1sec,
-            value_o => digit_led,
-            cycle_o => open
-        );
+        process(clk_i)
+            variable feedback : std_logic;
+        begin
+            if rising_edge(clk_i) then
+                if btn_center_i = '1' then
+                    compt_reg <= "1010110011100001";
+                elsif cycle_1sec = '1' then
+                    feedback := compt_reg(15) xor compt_reg(13) xor compt_reg(12) xor compt_reg(10);
+                    compt_reg <= compt_reg(14 downto 0) & feedback;
+                end if;
+            end if;
+        end process;
+
+        digit_led <= to_integer(unsigned(compt_reg(3 downto 0)));
         
         counter_led_score : entity work.CounterModN(Behavioral)
-        generic map(
-            N => 2
-            )
+        generic map( N => 2 )
         port map (
             clk_i => clk_i,
             reset_i => '0',
@@ -128,11 +119,10 @@ begin
 
     
     btn_pressed <= '1' when switches_i /= "0000000000000000" else '0';
+    
     process(switches_i)
     begin
-
         btn_index <= 0;
-    
         for i in 0 to 15 loop
             if switches_i(i) = '1' then
                 btn_index <= i;
@@ -143,15 +133,16 @@ begin
     process(clk_i)
     begin
         if rising_edge(clk_i) then
-            btn_true<='0';
-            btn_false<='0';
-            event_2<=event_1;
+            btn_true <= '0';
+            btn_false <= '0';
+            event_2 <= event_1;
             event_1 <= btn_pressed;
-            if event_3 ='1' then
+            
+            if event_3 = '1' then
                 if btn_index = digit_led then
-                    btn_true<='1';
+                    btn_true <= '1';
                 else 
-                    btn_false<='1';
+                    btn_false <= '1';
                 end if;
             end if;
         end if;
@@ -175,12 +166,11 @@ begin
 
     disp_segments_n_o <= not segments_false when digit_index=0 else not segments_true;
         
-
-    disp_select_n_o(0)<='1' when digit_index=0 else '0' ;
-    disp_select_n_o(1)<='1';
-    disp_select_n_o(2)<='1';
-    disp_select_n_o(3)<='1' when digit_index=1 else '0' ;
-           
+    disp_select_n_o(0) <= '1' when digit_index=0 else '0';
+    disp_select_n_o(1) <= '1';
+    disp_select_n_o(2) <= '1';
+    disp_select_n_o(3) <= '1' when digit_index=1 else '0';
+            
     disp_point_n_o <= '0';
 
 end Structural;
